@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>السنوسي آر</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#101a33;--soft:#5b6785;--line:#dbe2f0;--main:#2747d9;--sun:#ffb000;color-scheme:light}
+body.dark{--bg:#0b1126;--card:#161e3b;--ink:#eef1fb;--soft:#9aa5c6;--line:#28335a;--main:#4a6bff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:720px;margin-inline:auto;background:var(--bg);color:var(--ink);font:16px/1.8 Cairo,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:1.25rem;font-weight:900;flex:1}
+.logo{width:38px;height:38px;border-radius:50%;background:var(--sun);color:#101a33;display:grid;place-items:center;font-weight:900}
+button,input,textarea,select{font:inherit;color:inherit;border-radius:14px}
+button{border:0;background:var(--main);color:#fff;padding:9px 16px;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+.plain{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:5px 12px}
+input,textarea{width:100%;min-width:0;padding:10px 14px;background:var(--card);border:1px solid var(--line)}
+.screen{flex:1;overflow:auto;padding:14px}
+#login{display:flex;flex-direction:column;gap:12px;text-align:center}
+#login>:first-child{margin-top:auto}#login>:last-child{margin-bottom:auto}
+#login .logo{width:92px;height:92px;font-size:3rem;align-self:center;flex:none}
+#login h2{margin:0;font-size:2.2rem;font-weight:900}
+#owner{display:flex;flex-direction:column;gap:10px}
+.m{width:fit-content;max-width:90%;background:var(--card);border:1px solid var(--line);border-radius:18px;border-start-start-radius:4px;padding:8px 14px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.user{background:var(--main);color:#fff;border:0;margin-inline-start:auto;border-radius:18px;border-start-end-radius:4px}
+.m img{display:block;max-width:100%;border-radius:10px}
+.tools{display:flex;gap:6px;margin-top:6px}.tools button{font-size:.8rem}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips button{text-align:start}
+#f{display:flex;gap:6px;padding:8px 10px;align-items:center}
+#f button{padding:9px 12px}
+#preview{padding:0 14px;font-size:.85rem;color:var(--soft)}
+nav{display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--soft);border-radius:0}
+nav button.on{color:var(--main);font-weight:900;box-shadow:inset 0 3px var(--sun)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.box button{margin-top:8px}
+small,#login p{color:var(--soft)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><span class="logo">س</span><h1>السنوسي آر</h1>
+<button class="plain" id="new" hidden>محادثة جديدة</button>
+<button class="plain" id="theme" aria-label="تغيير المظهر">🌓</button></header>
+
+<div id="login" class="screen">
+  <span class="logo">س</span>
+  <h2>السنوسي آر</h2>
+  <p>اسأل، صوّر، وتكلّم</p>
+  <input id="name" placeholder="اكتب اسمك" maxlength="40" autocomplete="name">
+  <button id="enter">ابدأ المحادثة</button>
+  <small>يُحفظ اسمك ومحادثاتك، ويمكن لمالك التطبيق الاطلاع عليها.</small>
+  <button class="plain" id="ownerBtn">دخول المالك</button>
+  <div id="owner" hidden>
+    <input id="email" type="email" placeholder="البريد" autocomplete="username">
+    <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+    <button id="ownerIn">دخول</button>
+  </div>
+  <p id="err" role="alert"></p>
+</div>
+
+<main id="chat" class="screen" hidden></main>
+<div id="preview" hidden>صورة جاهزة للإرسال <button class="plain" id="drop">إلغاء</button></div>
+<form id="f" hidden>
+  <button type="button" class="plain" id="pic" aria-label="إضافة صورة">📷</button>
+  <button type="button" class="plain" id="mic" aria-label="تكلم">🎤</button>
+  <input id="q" placeholder="اكتب سؤالك" autocomplete="off">
+  <button id="send">إرسال</button>
+  <input type="file" id="file" accept="image/*" hidden>
+</form>
+
+<main id="settings" class="screen" hidden>
+  <div class="box">
+    <b id="who"></b><br>
+    <label>طريقة الرد
+      <select id="style" class="plain"><option value="">عادي</option><option value="أجب باختصار شديد.">مختصر</option><option value="اشرح بالتفصيل وخطوة بخطوة.">مفصّل</option><option value="أجب باللهجة الليبية.">باللهجة الليبية</option></select>
+    </label><br>
+    <button id="out">تسجيل الخروج</button>
+  </div>
+  <div class="box" id="admin" hidden>
+    <label><input type="checkbox" id="open" style="width:auto"> التطبيق مفتوح للمستخدمين</label>
+    <p>تعليمات السنوسي</p>
+    <textarea id="inst" rows="5"></textarea>
+    <button id="save">حفظ</button> <span id="saved" role="status"></span>
+  </div>
+</main>
+<main id="users" class="screen" hidden></main>
+<nav id="nav" hidden><button data-tab="chat">المحادثة</button><button data-tab="users" id="usersTab">المستخدمون</button><button data-tab="settings">الإعدادات</button></nav>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const config={apiKey:"AIzaSyAg4jljS5Oc5okfTc7T3lgWl-bZRExjGEI",authDomain:"alsnose.firebaseapp.com",projectId:"alsnose",appId:"1:223857107086:web:1ccae7eba6599d5e1629df"};
+const OWNER="8czLewDsW6Y6yWmeNDH0ywb9fIP2";
+const BASE="اسمك السنوسي آر. أجب بدقة ووضوح بلغة المستخدم، وقل بصراحة إذا لم تكن متأكدًا. لا تستخدم الجداول أو رموز التنسيق.";
+const DEFAULT_CONFIG={open:true,instructions:BASE};
+
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+if(store.get("dark")==="1") document.body.classList.add("dark");
+$("theme").onclick=()=>store.set("dark",document.body.classList.toggle("dark")?"1":"0");
+$("ownerBtn").onclick=()=>$("owner").hidden=!$("owner").hidden;
+$("f").onsubmit=e=>e.preventDefault();
+
+const why=e=>({
+ "auth/admin-restricted-operation":"دخول الزوار مقفول. فعّل Anonymous في Firebase.",
+ "auth/operation-not-allowed":"طريقة الدخول غير مفعّلة في Firebase.",
+ "auth/invalid-credential":"البريد أو كلمة المرور غير صحيحة.",
+ "auth/unauthorized-domain":"أضف رابط الموقع في Authorized domains داخل Firebase.",
+ "auth/network-request-failed":"لا يوجد اتصال بالإنترنت.",
+ "permission-denied":"لا توجد صلاحية. راجع قواعد Firestore أو إعدادات التطبيق.",
+ "unavailable":"خدمة Firebase غير متاحة الآن. تحقق من اتصال الإنترنت."
+}[e?.code]||"حدث خطأ: "+(e?.code||e?.message||"خطأ غير معروف"));
+
+if(location.protocol==="file:"){
+  $("err").textContent="شغّل الصفحة من localhost أو موقع HTTPS؛ المتصفح يمنع وحدات Firebase عند فتح الملف مباشرة.";
+}else try{
+  const V="https://www.gstatic.com/firebasejs/12.7.0/";
+  const [A,U,D,G]=await Promise.all(["app","auth","firestore","ai"].map(n=>import(V+"firebase-"+n+".js")));
+  const app=A.initializeApp(config),auth=U.getAuth(app),db=D.getFirestore(app);
+  const ai=G.getAI(app,{backend:new G.GoogleAIBackend()});
+  let chat,cfg,image=null,entering=false,busy=false,starting=false,activeUser=null,localMode=false;
+
+  const add=(box,text,cls="")=>{
+    const d=document.createElement("div");
+    d.className="m "+cls;d.textContent=text;$(box).append(d);d.scrollIntoView({block:"nearest"});return d;
+  };
+  const button=(parent,label,fn)=>{
+    const b=document.createElement("button");b.type="button";b.className="plain";b.textContent=label;
+    b.onclick=()=>fn(b);parent.append(b);return b;
+  };
+
+  function tab(name){
+    for(const t of ["chat","users","settings"]) $(t).hidden=t!==name;
+    $("f").hidden=$("new").hidden=name!=="chat";
+    $("preview").hidden=name!=="chat"||!image;
+    for(const b of $("nav").children) b.classList.toggle("on",b.dataset.tab===name);
+    if(name==="users") loadUsers().catch(e=>add("users",why(e)));
+  }
+  for(const b of $("nav").children) b.onclick=()=>tab(b.dataset.tab);
+
+  function newChat(){
+    const style=$("style").value;
+    chat=G.getGenerativeModel(ai,{model:"gemini-3.8-flash",systemInstruction:cfg.instructions+" "+style}).startChat();
+    $("chat").textContent="";
+    add("chat","أهلاً "+(activeUser?.displayName||"بك")+"، شن نقدر نساعدك فيه؟");
+    if(localMode)add("chat","بدأت كزائر محلي. المحادثات في هذا الوضع لا تُحفظ في حساب Firebase.");
+    const chips=document.createElement("div");chips.className="chips";
+    for(const t of ["احكيلي قصة قصيرة","ساعدني نذاكر","اعطيني أفكار مشروع","اختبرني بسؤال"])
+      button(chips,t,()=>{$("q").value=t;ask()});
+    $("chat").append(chips);
+  }
+  $("new").onclick=()=>{if(!busy)newChat()};
+  $("style").onchange=()=>{if(chat)newChat()};
+
+  async function start(u){
+    if(starting)return;
+    starting=true;$("err").textContent="";
+    try{
+      const snap=await D.getDoc(D.doc(db,"config","app"));
+      cfg=snap.exists()?{...DEFAULT_CONFIG,...snap.data()}:DEFAULT_CONFIG;
+      const owner=u.uid===OWNER;
+      if(!owner){
+        const banned=await D.getDoc(D.doc(db,"banned",u.uid));
+        if(banned.exists()){
+          await U.signOut(auth);
+          $("err").textContent="تم إيقاف هذا الحساب. تواصل مع مالك التطبيق.";
+          return;
+        }
+        if(cfg.open===false){
+          await U.signOut(auth);
+          $("err").textContent="التطبيق مغلق للمستخدمين حاليًا.";
+          return;
+        }
+      }
+      activeUser=u;localMode=false;
+      $("login").hidden=true;$("nav").hidden=false;
+      $("usersTab").hidden=!owner;$("admin").hidden=!owner;
+      $("who").textContent=u.displayName||(owner?"المالك":"زائر");
+      $("open").checked=cfg.open!==false;$("inst").value=cfg.instructions||BASE;
+      newChat();tab("chat");
+      if(!owner) D.setDoc(D.doc(db,"users",u.uid),{name:u.displayName||"زائر",lastLogin:D.serverTimestamp()},{merge:true}).catch(e=>add("chat",why(e)));
+    }catch(e){
+      $("err").textContent=why(e);
+      if(u.uid!==OWNER) await U.signOut(auth).catch(()=>{});
+    }finally{starting=false}
+  }
+
+  async function startLocal(name){
+    let snap;
+    try{snap=await D.getDoc(D.doc(db,"config","app"))}
+    catch(e){$("err").textContent="تعذّر التحقق من إعدادات التطبيق. فعّل Anonymous في Firebase أو اسمح بقراءة config/app.";return}
+    cfg=snap.exists()?{...DEFAULT_CONFIG,...snap.data()}:DEFAULT_CONFIG;
+    if(cfg.open===false){$("err").textContent="التطبيق مغلق للمستخدمين حاليًا.";return}
+    activeUser={uid:"local",displayName:name};localMode=true;
+    $("login").hidden=true;$("nav").hidden=false;
+    $("usersTab").hidden=true;$("admin").hidden=true;
+    $("who").textContent=name+" (زائر محلي)";
+    newChat();tab("chat");
+  }
+
+  async function enter(fn){
+    if(entering)return;
+    $("err").textContent="لحظة…";entering=true;
+    $("enter").disabled=$("ownerIn").disabled=true;
+    try{
+      const result=await fn();
+      if(result?.local)await startLocal(result.name);
+      else await start(result);
+    }
+    catch(e){$("err").textContent=why(e)}
+    finally{entering=false;$("enter").disabled=$("ownerIn").disabled=false}
+  }
+  $("enter").onclick=()=>{
+    const name=$("name").value.trim();
+    if(!name)return $("err").textContent="اكتب اسمك أولاً.";
+    enter(async()=>{
+      try{
+        const {user}=await U.signInAnonymously(auth);
+        await U.updateProfile(user,{displayName:name});
+        return user;
+      }catch(e){
+        if(e.code==="auth/admin-restricted-operation"||e.code==="auth/operation-not-allowed")
+          return {local:true,name};
+        throw e;
+      }
+    });
+  };
+  $("name").onkeydown=e=>{if(e.key==="Enter")$("enter").click()};
+  $("ownerIn").onclick=()=>enter(async()=>(await U.signInWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value)).user);
+  $("out").onclick=async()=>{
+    if(localMode){location.reload();return}
+    try{await U.signOut(auth);location.reload()}
+    catch(e){$("err").textContent=why(e)}
+  };
+  U.onAuthStateChanged(auth,u=>{
+    if(u&&!entering&&!starting&&$("login").hidden===false) start(u);
+  },e=>{$("err").textContent=why(e)});
+
+  async function ask(){
+    const text=$("q").value.trim()||(image?"ما هذا؟":"");
+    if(!text||busy)return;
+    busy=true;$("send").disabled=true;$("q").value="";
+    const pic=image;clearPic();
+    const mine=add("chat",text,"user");
+    if(pic){const i=new Image();i.alt="الصورة المرفقة";i.src=pic;mine.prepend(i)}
+    const reply=add("chat","يفكر…");
+    const msgs=localMode?null:D.collection(db,"users",activeUser.uid,"messages");
+    try{
+      if(!localMode)D.addDoc(msgs,{role:"user",text:(pic?"[صورة] ":"")+text,at:D.serverTimestamp()}).catch(e=>{
+        console.error(e);add("chat","تعذّر حفظ رسالتك في السحابة: "+why(e));
+      });
+      const parts=pic?[text,{inlineData:{mimeType:"image/jpeg",data:pic.split(",")[1]}}]:text;
+      const r=await chat.sendMessageStream(parts);
+      let out="";
+      for await(const c of r.stream){out+=c.text();reply.textContent=out;reply.scrollIntoView({block:"nearest"})}
+      const tools=document.createElement("div");tools.className="tools";
+      button(tools,"نسخ",b=>{
+        if(!navigator.clipboard)return;
+        navigator.clipboard.writeText(out).then(()=>b.textContent="تم النسخ").catch(e=>console.warn("Clipboard unavailable",e));
+      });
+      if(window.speechSynthesis)button(tools,"استمع",()=>{
+        if(speechSynthesis.speaking)return speechSynthesis.cancel();
+        const s=new SpeechSynthesisUtterance(out);s.lang="ar";speechSynthesis.speak(s);
+      });
+      reply.append(tools);
+      if(!localMode)D.addDoc(msgs,{role:"model",text:out,at:D.serverTimestamp()}).catch(e=>{
+        console.error(e);add("chat","تعذّر حفظ الرد في السحابة: "+why(e));
+      });
+    }catch(e){console.error(e);reply.textContent=why(e)}
+    finally{busy=false;$("send").disabled=false}
+  }
+  $("send").onclick=ask;
+  $("q").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ask()}};
+
+  function clearPic(){image=null;$("preview").hidden=true;$("file").value=""}
+  $("drop").onclick=clearPic;
+  $("pic").onclick=()=>$("file").click();
+  $("file").onchange=()=>{
+    const file=$("file").files[0];if(!file)return;
+    if(!file.type.startsWith("image/"))return $("err").textContent="اختر ملف صورة.";
+    const img=new Image();
+    img.onload=()=>{
+      const k=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement("canvas");
+      c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      image=c.toDataURL("image/jpeg",.8);$("preview").hidden=false;URL.revokeObjectURL(img.src);
+    };
+    img.onerror=()=>{$("err").textContent="تعذّر فتح الصورة.";URL.revokeObjectURL(img.src)};
+    img.src=URL.createObjectURL(file);
+  };
+
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)$("mic").hidden=true;
+  else $("mic").onclick=()=>{
+    const r=new SR();r.lang="ar-LY";
+    r.onresult=e=>$("q").value=e.results[0][0].transcript;
+    r.onerror=()=>add("chat","الميكروفون غير متاح هنا.");
+    r.start();
+  };
+
+  async function loadUsers(){
+    $("users").textContent="";
+    const list=await D.getDocs(D.collection(db,"users"));
+    add("users","عدد المستخدمين: "+list.size);
+    list.forEach(s=>{
+      const card=add("users",s.data().name||"مستخدم");
+      button(card,"المحادثات",async b=>{
+        b.disabled=true;
+        try{
+          (await D.getDocs(D.query(D.collection(db,"users",s.id,"messages"),D.orderBy("at"))))
+            .forEach(m=>card.append("\n\n"+(m.data().role==="user"?"المستخدم: ":"السنوسي: ")+m.data().text));
+          b.remove();
+        }catch(e){b.disabled=false;add("users",why(e))}
+      });
+      button(card,"حظر",async b=>{
+        try{await D.setDoc(D.doc(db,"banned",s.id),{at:D.serverTimestamp()});b.textContent="تم الحظر"}
+        catch(e){add("users",why(e))}
+      });
+      button(card,"إلغاء الحظر",async b=>{
+        try{await D.deleteDoc(D.doc(db,"banned",s.id));b.textContent="أُلغي الحظر"}
+        catch(e){add("users",why(e))}
+      });
+    });
+  }
+  $("save").onclick=async()=>{
+    $("saved").textContent="جارٍ الحفظ…";
+    try{
+      cfg={open:$("open").checked,instructions:$("inst").value.trim()||BASE};
+      await D.setDoc(D.doc(db,"config","app"),cfg);$("saved").textContent="تم الحفظ";
+    }catch(e){$("saved").textContent=why(e)}
+  };
+}catch(e){
+  console.error(e);
+  $("err").textContent="تعذّر تشغيل التطبيق. تحقق من اتصال الإنترنت وإعدادات Firebase. "+why(e);
+}
+</script>
+</body>
+</html>
