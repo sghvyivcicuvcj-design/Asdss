@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
 <title>السنوسي آر</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;900&display=swap" rel="stylesheet">
 <style>
@@ -107,7 +109,6 @@ const BASE="اسمك السنوسي آر. أجب بدقة ووضوح بلغة ا
 const DEFAULT_CONFIG={open:true,instructions:BASE};
 
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
-if(location.protocol==="https:"){const l=document.createElement("link");l.rel="manifest";l.href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"السنوسي آر",short_name:"السنوسي",start_url:location.href,display:"standalone"}));document.head.append(l)}
 if(store.get("dark")!=="0") document.body.classList.add("dark");
 $("theme").onclick=()=>store.set("dark",document.body.classList.toggle("dark")?"1":"0");
 $("ownerBtn").onclick=()=>$("owner").hidden=!$("owner").hidden;
@@ -184,7 +185,7 @@ if(location.protocol==="file:"){
 
   function newChat(old){
     const style=$("style").value;
-    chat=G.getGenerativeModel(ai,{model:"gemini-3.5-flash-lite",systemInstruction:cfg.instructions+" "+style+" ضع أي كود داخل ```."}).startChat({history:(old?.msgs||[]).map(m=>({role:m[0],parts:[{text:m[1]}]}))});
+    chat=G.getGenerativeModel(ai,{model:"gemini-3.5-flash-lite",systemInstruction:cfg.instructions+" "+style+" ضع أي كود داخل ```. أنت تعمل بنموذج Gemini من Google، ولست من Anthropic."}).startChat({history:(old?.msgs||[]).map(m=>({role:m[0],parts:[{text:m[1]}]}))});
     cur=old||{id:Date.now(),msgs:[]};
     $("chat").textContent="";
     add("chat","أهلاً "+(activeUser?.displayName||"بك")+"، شن نقدر نساعدك فيه؟");
