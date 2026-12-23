@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
 <title>السنوسي آر</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;900&display=swap" rel="stylesheet">
 <style>
@@ -40,11 +41,18 @@ nav button.on{color:var(--main);font-weight:900;box-shadow:inset 0 3px var(--sun
 .box button{margin-top:8px}
 small,#login p{color:var(--soft)}
 [hidden]{display:none!important}
+.m{background:none;border:0;max-width:100%}
+.m.user{background:var(--card);color:var(--ink);max-width:85%}
+#f{margin:8px;border:1px solid var(--line);border-radius:26px;background:var(--card)}
+#q{border:0;resize:none;field-sizing:content;max-height:130px}
+pre{direction:ltr;text-align:left;overflow:auto;background:#0d1117;color:#e6edf3;padding:12px;border-radius:12px;white-space:pre}
+iframe{width:100%;height:320px;border:1px solid var(--line);background:#fff;border-radius:12px}
 </style>
 </head>
 <body>
 <header><span class="logo">س</span><h1>السنوسي آر</h1>
 <button class="plain" id="new" hidden>محادثة جديدة</button>
+<button class="plain" id="hist" aria-label="المحادثات">☰</button>
 <button class="plain" id="theme" aria-label="تغيير المظهر">🌓</button></header>
 
 <div id="login" class="screen">
@@ -68,7 +76,7 @@ small,#login p{color:var(--soft)}
 <form id="f" hidden>
   <button type="button" class="plain" id="pic" aria-label="إضافة صورة">📷</button>
   <button type="button" class="plain" id="mic" aria-label="تكلم">🎤</button>
-  <input id="q" placeholder="اكتب سؤالك" autocomplete="off">
+  <textarea id="q" rows="1" placeholder="اسأل السنوسي"></textarea>
   <button id="send">إرسال</button>
   <input type="file" id="file" accept="image/*" hidden>
 </form>
@@ -99,7 +107,8 @@ const BASE="اسمك السنوسي آر. أجب بدقة ووضوح بلغة ا
 const DEFAULT_CONFIG={open:true,instructions:BASE};
 
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
-if(store.get("dark")==="1") document.body.classList.add("dark");
+if(location.protocol==="https:"){const l=document.createElement("link");l.rel="manifest";l.href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"السنوسي آر",short_name:"السنوسي",start_url:location.href,display:"standalone"}));document.head.append(l)}
+if(store.get("dark")!=="0") document.body.classList.add("dark");
 $("theme").onclick=()=>store.set("dark",document.body.classList.toggle("dark")?"1":"0");
 $("ownerBtn").onclick=()=>$("owner").hidden=!$("owner").hidden;
 $("f").onsubmit=e=>e.preventDefault();
@@ -141,9 +150,42 @@ if(location.protocol==="file:"){
   }
   for(const b of $("nav").children) b.onclick=()=>tab(b.dataset.tab);
 
-  function newChat(){
+  async function readCfg(){
+    try{const s=await D.getDoc(D.doc(db,"config","app"));return s.exists()?{...DEFAULT_CONFIG,...s.data()}:DEFAULT_CONFIG}
+    catch(e){console.warn(e);return DEFAULT_CONFIG}
+  }
+  let cur,stop=false;
+  const key=()=>"chats_"+activeUser.uid;
+  const load=()=>{try{return JSON.parse(store.get(key()))||[]}catch{return[]}};
+  const persist=()=>store.set(key(),JSON.stringify([cur,...load().filter(c=>c.id!==cur.id)].slice(0,30)));
+  function show(el,text){
+    el.textContent="";
+    text.split("```").forEach((part,i)=>{
+      if(i%2===0){el.append(part.replace(/\*\*/g,""));return}
+      const lang=part.split("\n")[0].trim(),code=part.slice(part.indexOf("\n")+1);
+      const pre=document.createElement("pre");pre.textContent=code;el.append(pre);
+      button(el,"نسخ الكود",b=>navigator.clipboard?.writeText(code).then(()=>b.textContent="تم"));
+      if(lang==="html")button(el,"معاينة",()=>{
+        const f=document.createElement("iframe");f.sandbox="allow-scripts";f.srcdoc=code;el.append(f);
+      });
+    });
+  }
+  function history(){
+    $("chat").textContent="";
+    const list=load();
+    add("chat",list.length?"محادثاتك":"ما فيش محادثات محفوظة.");
+    for(const c of list){
+      const row=add("chat","");
+      button(row,c.title,()=>newChat(c));
+      button(row,"حذف",()=>{store.set(key(),JSON.stringify(load().filter(x=>x.id!==c.id)));if(cur.id===c.id)cur={id:Date.now(),msgs:[]};history()});
+    }
+  }
+  $("hist").onclick=()=>{if(!busy&&activeUser){tab("chat");history()}};
+
+  function newChat(old){
     const style=$("style").value;
-    chat=G.getGenerativeModel(ai,{model:"gemini-3.8-flash",systemInstruction:cfg.instructions+" "+style}).startChat();
+    chat=G.getGenerativeModel(ai,{model:"gemini-3.5-flash-lite",systemInstruction:cfg.instructions+" "+style+" ضع أي كود داخل ```."}).startChat({history:(old?.msgs||[]).map(m=>({role:m[0],parts:[{text:m[1]}]}))});
+    cur=old||{id:Date.now(),msgs:[]};
     $("chat").textContent="";
     add("chat","أهلاً "+(activeUser?.displayName||"بك")+"، شن نقدر نساعدك فيه؟");
     if(localMode)add("chat","بدأت كزائر محلي. المحادثات في هذا الوضع لا تُحفظ في حساب Firebase.");
@@ -151,20 +193,20 @@ if(location.protocol==="file:"){
     for(const t of ["احكيلي قصة قصيرة","ساعدني نذاكر","اعطيني أفكار مشروع","اختبرني بسؤال"])
       button(chips,t,()=>{$("q").value=t;ask()});
     $("chat").append(chips);
+    if(old){$("chat").textContent="";for(const [r,t] of old.msgs)show(add("chat","",r==="user"?"user":""),t)}
   }
   $("new").onclick=()=>{if(!busy)newChat()};
-  $("style").onchange=()=>{if(chat)newChat()};
+  $("style").onchange=()=>{if(chat)newChat(cur.msgs.length?cur:undefined)};
 
   async function start(u){
     if(starting)return;
     starting=true;$("err").textContent="";
     try{
-      const snap=await D.getDoc(D.doc(db,"config","app"));
-      cfg=snap.exists()?{...DEFAULT_CONFIG,...snap.data()}:DEFAULT_CONFIG;
+      cfg=await readCfg();
       const owner=u.uid===OWNER;
       if(!owner){
-        const banned=await D.getDoc(D.doc(db,"banned",u.uid));
-        if(banned.exists()){
+        const banned=await D.getDoc(D.doc(db,"banned",u.uid)).catch(()=>null);
+        if(banned?.exists()){
           await U.signOut(auth);
           $("err").textContent="تم إيقاف هذا الحساب. تواصل مع مالك التطبيق.";
           return;
@@ -189,10 +231,7 @@ if(location.protocol==="file:"){
   }
 
   async function startLocal(name){
-    let snap;
-    try{snap=await D.getDoc(D.doc(db,"config","app"))}
-    catch(e){$("err").textContent="تعذّر التحقق من إعدادات التطبيق. فعّل Anonymous في Firebase أو اسمح بقراءة config/app.";return}
-    cfg=snap.exists()?{...DEFAULT_CONFIG,...snap.data()}:DEFAULT_CONFIG;
+    cfg=await readCfg();
     if(cfg.open===false){$("err").textContent="التطبيق مغلق للمستخدمين حاليًا.";return}
     activeUser={uid:"local",displayName:name};localMode=true;
     $("login").hidden=true;$("nav").hidden=false;
@@ -241,8 +280,9 @@ if(location.protocol==="file:"){
 
   async function ask(){
     const text=$("q").value.trim()||(image?"ما هذا؟":"");
-    if(!text||busy)return;
-    busy=true;$("send").disabled=true;$("q").value="";
+    if(busy){stop=true;return}
+    if(!text)return;
+    busy=true;stop=false;$("send").textContent="إيقاف";$("q").value="";
     const pic=image;clearPic();
     const mine=add("chat",text,"user");
     if(pic){const i=new Image();i.alt="الصورة المرفقة";i.src=pic;mine.prepend(i)}
@@ -255,7 +295,7 @@ if(location.protocol==="file:"){
       const parts=pic?[text,{inlineData:{mimeType:"image/jpeg",data:pic.split(",")[1]}}]:text;
       const r=await chat.sendMessageStream(parts);
       let out="";
-      for await(const c of r.stream){out+=c.text();reply.textContent=out;reply.scrollIntoView({block:"nearest"})}
+      for await(const c of r.stream){if(stop)break;out+=c.text();show(reply,out);reply.scrollIntoView({block:"nearest"})}
       const tools=document.createElement("div");tools.className="tools";
       button(tools,"نسخ",b=>{
         if(!navigator.clipboard)return;
@@ -266,14 +306,15 @@ if(location.protocol==="file:"){
         const s=new SpeechSynthesisUtterance(out);s.lang="ar";speechSynthesis.speak(s);
       });
       reply.append(tools);
+      cur.title=cur.title||text.slice(0,40);cur.msgs.push(["user",text],["model",out]);persist();
       if(!localMode)D.addDoc(msgs,{role:"model",text:out,at:D.serverTimestamp()}).catch(e=>{
         console.error(e);add("chat","تعذّر حفظ الرد في السحابة: "+why(e));
       });
     }catch(e){console.error(e);reply.textContent=why(e)}
-    finally{busy=false;$("send").disabled=false}
+    finally{busy=false;$("send").textContent="إرسال"}
   }
   $("send").onclick=ask;
-  $("q").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ask()}};
+  $("q").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(!busy)ask()}};
 
   function clearPic(){image=null;$("preview").hidden=true;$("file").value=""}
   $("drop").onclick=clearPic;
